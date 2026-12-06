@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ODPlatform Web Console</title>
+    <meta name="description" content="ODPlatform 目标检测平台 Web 前端界面" />
+    <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./assets/app.css" />
+  </head>
+  <body>
+    <div id="app" class="app-shell">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="brand__logo" aria-hidden="true">OD</div>
+          <div class="brand__meta">
+            <div class="brand__name">ODPlatform</div>
+            <div class="brand__desc">Web Console</div>
+          </div>
+        </div>
+
+        <nav class="nav" aria-label="主导航">
+          <a class="nav__item" href="#/dashboard" data-route="dashboard"><span class="nav__dot"></span><span>概览</span></a>
+          <a class="nav__item" href="#/detect" data-route="detect"><span class="nav__dot"></span><span>图像检测</span></a>
+          <a class="nav__item" href="#/stream" data-route="stream"><span class="nav__dot"></span><span>视频/实时推理</span></a>
+          <a class="nav__item" href="#/history" data-route="history"><span class="nav__dot"></span><span>历史记录</span></a>
+          <a class="nav__item" href="#/settings" data-route="settings"><span class="nav__dot"></span><span>设置</span></a>
+          <a class="nav__item" href="#/about" data-route="about"><span class="nav__dot"></span><span>关于</span></a>
+        </nav>
+
+        <div class="sidebar__footer">
+          <div class="kv">
+            <div class="kv__k">连接</div>
+            <div class="kv__v" id="sidebar-connection">Mock</div>
+          </div>
+          <div class="kv">
+            <div class="kv__k">版本</div>
+            <div class="kv__v">Alpha</div>
+          </div>
+        </div>
+      </aside>
+
+      <main class="main">
+        <header class="topbar">
+          <div class="topbar__left">
+            <div class="topbar__title" id="page-title">ODPlatform</div>
+            <div class="topbar__subtitle" id="page-subtitle">目标检测平台 Web 前端</div>
+          </div>
+          <div class="topbar__right">
+            <button class="btn btn--ghost" id="btn-open-settings" type="button">连接设置</button>
+            <button class="btn" id="btn-run-demo" type="button">快速开始</button>
+            <button class="btn btn--ghost" id="btn-close-app" type="button">关闭</button>
+          </div>
+        </header>
+
+        <section class="content">
+          <div id="offline-overlay" class="offline-overlay" hidden>
+            <div class="offline-overlay__card">
+              <div class="offline-overlay__title">服务已关闭</div>
+              <div class="offline-overlay__desc">已停止摄像头/推理任务。你可以关闭此页面，或重新启动服务后刷新。</div>
+              <div class="offline-overlay__actions">
+                <button class="btn btn--ghost" id="btn-overlay-close" type="button">关闭页面</button>
+                <button class="btn" id="btn-overlay-reload" type="button">刷新</button>
+              </div>
+            </div>
+          </div>
+          <div id="toast-root" class="toast-root" aria-live="polite" aria-atomic="true"></div>
+          <div id="view-root"></div>
+        </section>
+      </main>
+    </div>
+
+    <script type="module" src="./assets/app.js"></script>
+  </body>
+</html>

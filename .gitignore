@@ -1,0 +1,63 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+dist/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Virtual environments and local configuration
+.venv/
+venv/
+env/
+.env
+.env.*
+
+# IDE and operating system
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+
+# ODPlatform runtime artifacts
+.odp-meta/
+.ultralytics/
+Reset/
+runs/
+apps/platform/logging/
+data/
+downloads/
+samples/*.mp4
+samples/*.avi
+samples/*.mov
+samples/*.mkv
+
+# Datasets and archives
+*.zip
+*.tar
+*.tar.gz
+*.7z
+
+# Model weights and exported models
+*.pt
+*.pth
+*.onnx
+*.engine
+*.tflite
+models/checkpoints/
+
+# Proprietary/bundled platform fonts
+apps/platform/src/odp_platform/visualization/fonts/msyh.ttc
+
+# Logs and temporary files
+*.log
+*.tmp
+*.bak

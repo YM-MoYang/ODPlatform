@@ -1,0 +1,63 @@
+# apps/web-frontend/pyproject.toml
+
+# ODPlatform - Web 前端配置
+
+
+# 必须项告诉 pip 用什么工具来构建这个端
+[build-system]
+requires = ["hatchling >= 1.20.0"]
+build-backend = "hatchling.build"
+
+# 项目源信息
+[project]
+name = 'odp-web-frontend'
+dynamic = ['version']
+description = "ODPlatform - Web 前端界面（静态站点 + 开发服务器）"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+authors = [
+    {name = "0044BB"}
+]
+keywords = ["object-detection", "web-frontend", "dev-server"]
+
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Internet :: WWW/HTTP :: HTTP Servers",
+]
+
+# 运行时依赖（纯标准库，无需额外依赖）
+dependencies = []
+
+# 可选依赖组
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.4.0",
+    "ruff>=0.1.0",
+]
+
+# 命令行入口
+# =============================================================================
+# Entry-point Scripts (PEP 621 标准字段)
+# =============================================================================
+[project.scripts]
+odp-web-dev = "odp_web_frontend:main"
+
+
+# =============================================================================
+# Hatchling 配置
+# =============================================================================
+
+# 告诉 hatchling 包源码在 src/odp_web_frontend/
+[tool.hatch.build.targets.wheel]
+packages = ["src/odp_web_frontend"]
+
+# 动态版本号: 从 src/odp_web_frontend/_version.py 的 __version__ 读
+[tool.hatch.version]
+path = "src/odp_web_frontend/_version.py"

@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ODPlatform — 从数据到停车位检测，一站式目标检测平台</title>
+<style>
+/* ===== Reset & Base ===== */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:16px}
+body{font-family:"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:#0b1120;color:#e2e8f0;overflow:hidden;height:100vh}
+
+/* ===== Slide ===== */
+#app{width:100%;height:100vh;position:relative}
+.slide{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:safe center;align-items:center;padding:50px 70px 70px;opacity:0;transform:translateX(50px);transition:all .45s cubic-bezier(.4,0,.2,1);pointer-events:none;overflow-y:auto}
+.slide-inner{max-width:1060px;width:100%;margin:auto 0}
+.slide-inner.wide{max-width:1260px}
+.slide.active{opacity:1;transform:translateX(0);pointer-events:all}
+.slide.prev{opacity:0;transform:translateX(-50px)}
+
+/* ===== Typography ===== */
+h1{font-size:3.2rem;font-weight:800;margin-bottom:20px;background:linear-gradient(135deg,#38bdf8,#a78bfa);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+h2{font-size:2rem;font-weight:700;margin-bottom:24px;color:#f1f5f9}
+h3{font-size:1.3rem;font-weight:600;color:#38bdf8;margin:16px 0 10px}
+p,li{font-size:1.05rem;line-height:1.9;color:#cbd5e1}
+a{color:#38bdf8}
+
+.slide-content{max-width:1060px;width:100%;margin:auto 0}
+.slide-content.wide{max-width:1260px}
+.slide-content.title-slide{margin:auto}
+.title-slide{text-align:center}
+
+/* ===== Cards ===== */
+.grid{display:grid;gap:16px}
+.grid-2{grid-template-columns:repeat(2,1fr)}
+.grid-3{grid-template-columns:repeat(3,1fr)}
+.grid-4{grid-template-columns:repeat(4,1fr)}
+
+.card{background:#151d2e;border:1px solid #1e293b;border-radius:12px;padding:22px;transition:all .2s}
+.card:hover{border-color:#38bdf8;box-shadow:0 4px 20px rgba(56,189,248,.12)}
+.card h4{color:#38bdf8;margin-bottom:8px;font-size:1.05rem}
+.card p{font-size:.92rem;color:#94a3b8;line-height:1.65}
+
+.highlight-card{background:linear-gradient(135deg,#151d2e,#1a2240);border:1px solid #2d3a5c;border-radius:14px;padding:26px}
+.highlight-card h4{color:#fbbf24;font-size:1.15rem;margin-bottom:10px}
+.highlight-card p{font-size:.95rem;line-height:1.75}
+
+/* ===== Tables ===== */
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:.88rem}
+th{background:#151d2e;color:#38bdf8;font-weight:600;text-align:left;padding:9px 14px;border:1px solid #1e293b}
+td{padding:8px 14px;border:1px solid #1e293b;color:#cbd5e1}
+tr:nth-child(even) td{background:rgba(21,29,46,.4)}
+
+/* ===== Code ===== */
+code{font-family:"Cascadia Code","Fira Code","JetBrains Mono",monospace;font-size:.84rem}
+pre{background:#0b1120;border:1px solid #1e293b;border-radius:8px;padding:18px;overflow-x:auto;margin:10px 0;line-height:1.6}
+pre code{color:#e2e8f0}
+.hl-kw{color:#c084fc}
+.hl-fn{color:#38bdf8}
+.hl-str{color:#4ade80}
+.hl-cmt{color:#64748b;font-style:italic}
+.hl-num{color:#fb923c}
+
+/* ===== Architecture Diagram ===== */
+.arch-block{background:#151d2e;border:1px solid #1e293b;border-radius:12px;padding:26px;margin:12px 0}
+.arch-row{display:flex;justify-content:center;gap:10px;margin:6px 0;flex-wrap:wrap}
+.arch-tag{background:#0b1120;border-radius:8px;padding:10px 18px;font-size:.82rem;font-weight:600;text-align:center}
+.arch-tag.cli{border:1px solid #38bdf8;color:#38bdf8}
+.arch-tag.svc{border:1px solid #a78bfa;color:#a78bfa}
+.arch-tag.eng{border:1px solid #4ade80;color:#4ade80}
+.arch-tag.cmn{border:1px solid #fb923c;color:#fb923c}
+.arch-label{font-size:.78rem;color:#64748b;text-align:center;margin:8px 0 4px;letter-spacing:2px}
+
+/* ===== Flow ===== */
+.flow{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:14px 0}
+.flow-step{background:#151d2e;border:1px solid #2d3a5c;border-radius:8px;padding:10px 16px;font-size:.85rem;text-align:center}
+.flow-arrow{color:#38bdf8;font-size:1.3rem;font-weight:bold}
+
+/* ===== Badges ===== */
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:.73rem;font-weight:600;margin:2px}
+.badge-b{background:#1e3a5f;color:#38bdf8}
+.badge-g{background:#1a3d2e;color:#4ade80}
+.badge-y{background:#3d2e1a;color:#fb923c}
+.badge-r{background:#3d1a1a;color:#f87171}
+
+/* ===== Icons ===== */
+.emoji-big{font-size:3rem;margin-bottom:12px}
+
+/* ===== Parking Story ===== */
+.story-box{background:linear-gradient(135deg,#151d2e,#1a2520);border:1px solid #2d4a3c;border-radius:14px;padding:28px;margin:12px 0}
+.story-box h4{color:#4ade80;font-size:1.1rem;margin-bottom:10px}
+
+/* ===== Compare Table ===== */
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:12px 0}
+.compare .bad{background:#2d1a1a;border:1px solid #4a2020;border-radius:10px;padding:16px}
+.compare .good{background:#1a2d1a;border:1px solid #2a4a20;border-radius:10px;padding:16px}
+.compare h4{margin-bottom:6px}
+.compare .bad h4{color:#f87171}
+.compare .good h4{color:#4ade80}
+
+/* ===== Navigation ===== */
+#nav{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;z-index:100;background:rgba(21,29,46,.95);border:1px solid #1e293b;border-radius:30px;padding:8px 18px;backdrop-filter:blur(12px)}
+#nav button{background:none;border:none;color:#94a3b8;cursor:pointer;font-size:1.2rem;padding:6px 10px;border-radius:6px;transition:.2s}
+#nav button:hover{color:#38bdf8;background:#1e293b}
+#nav .page-num{color:#64748b;font-size:.82rem;min-width:70px;text-align:center}
+#progress{position:fixed;top:0;left:0;height:3px;background:linear-gradient(90deg,#38bdf8,#a78bfa,#4ade80);transition:width .3s;z-index:100}
+#toc-btn{position:fixed;top:16px;right:16px;z-index:100;background:rgba(21,29,46,.9);border:1px solid #1e293b;color:#e2e8f0;cursor:pointer;font-size:1.3rem;width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(8px)}
+#toc-btn:hover{background:#1e293b}
+
+#toc-overlay{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:200;display:none;align-items:center;justify-content:center}
+#toc-overlay.show{display:flex}
+#toc-panel{background:#151d2e;border:1px solid #1e293b;border-radius:16px;padding:28px;max-width:460px;width:90%;max-height:80vh;overflow-y:auto}
+#toc-panel h3{margin-top:0}
+#toc-panel a{display:block;padding:7px 10px;color:#cbd5e1;text-decoration:none;border-radius:6px;transition:.2s;font-size:.92rem}
+#toc-panel a:hover{background:#1e293b;color:#38bdf8}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-thumb{background:#334155;border-radius:3px}
+
+/* ===== Two-column ===== */
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}
+.cols-3{grid-template-columns:repeat(3,1fr)}
+.cols-21{grid-template-columns:2fr 1fr}
+
+/* ===== Module intro ===== */
+.module-tag{display:inline-block;background:#1e3a5f;color:#38bdf8;padding:4px 14px;border-radius:20px;font-size:.8rem;font-weight:600;margin-bottom:8px}
+.path-tag{display:inline-block;background:#0b1120;border:1px solid #1e293b;border-radius:6px;padding:5px 14px;font-family:monospace;font-size:.78rem;color:#64748b;margin-left:8px}
+
+/* ===== Feature list ===== */
+.feat-list{list-style:none;padding:0}
+.feat-list li{padding:8px 0 8px 30px;position:relative;color:#cbd5e1;font-size:.92rem;line-height:1.7}
+.feat-list li::before{content:'✦';position:absolute;left:6px;color:#fbbf24;font-size:.85rem}
+
+/* ===== Quote ===== */
+blockquote{border-left:3px solid #38bdf8;padding:10px 20px;margin:12px 0;background:rgba(56,189,248,.05);border-radius:0 8px 8px 0;color:#94a3b8;font-style:italic}
+
+/* Print */
+@media print{body{overflow:visible}#nav,#progress,#toc-btn,#toc-overlay{display:none!important}.slide{position:relative;opacity:1;transform:none;page-break-after:always;padding:35px}}
+</style>
+</head>
+<body>
+
+<div id="progress"></div>
+<button id="toc-btn" onclick="toggleTOC()" title="目录">☰</button>
+
+<div id="toc-overlay" onclick="toggleTOC()">
+<div id="toc-panel" onclick="event.stopPropagation()">
+<h3>📑 目录</h3>
+<a href="#" onclick="goTo(0)">封面</a>
+<a href="#" onclick="goTo(1)">项目背景：为什么要做 ODPlatform？</a>
+<a href="#" onclick="goTo(2)">架构总览：一张图看懂整个平台</a>
+<a href="#" onclick="goTo(3)">common — 地基：路径、日志、常量怎么管？</a>
+<a href="#" onclick="goTo(4)">cli — 7 个命令搞定全流程</a>
+<a href="#" onclick="goTo(5)">data_pipeline — 不管什么格式，一键转 YOLO</a>
+<a href="#" onclick="goTo(6)">data_validation — 训之前先查数据，别白费 GPU</a>
+<a href="#" onclick="goTo(7)">runtime_config — 几百个参数，一个文件管好</a>
+<a href="#" onclick="goTo(8)">training — 一键训练，自动归档，不丢模型</a>
+<a href="#" onclick="goTo(9)">evaluation — 模型好不好，数字说了算</a>
+<a href="#" onclick="goTo(10)">inference — 推理 + 停车位检测，核心战场</a>
+<a href="#" onclick="goTo(11)">frame_source — 摄像头/视频/图片，统一搞定</a>
+<a href="#" onclick="goTo(12)">visualization — 让检测结果好看、中文无乱码</a>
+<a href="#" onclick="goTo(13)">各模块亮点一览</a>
+<a href="#" onclick="goTo(14)">从原始图片到停车位统计：完整链路</a>
+</div>
+</div>
+
+<div id="app"></div>
+
+<nav id="nav">
+<button onclick="prevSlide()">◀</button>
+<span class="page-num" id="page-num">1 / 15</span>
+<button onclick="nextSlide()">▶</button>
+</nav>
+
+<script>
+const slides = [];
+function S(html, cls='') { slides.push({html, cls}); }
+
+// ═══════════════════════════════════════════
+// Slide 0 — 封面
+// ═══════════════════════════════════════════
+S(`
+<div class="slide-content title-slide">
+  <div class="emoji-big">🅿️</div>
+  <div style="font-size:.9rem;color:#64748b;margin-bottom:12px;letter-spacing:5px">通用目标检测开发平台</div>
+  <h1>ODPlatform</h1>
+  <p style="font-size:1.25rem;color:#94a3b8;margin-bottom:6px">从原始数据到停车位检测，一站式搞定</p>
+  <p style="color:#64748b;font-size:.9rem">模块架构与设计思想内部分享</p>
+  <div style="margin-top:40px">
+    <span class="badge badge-b">10 个核心模块</span>
+    <span class="badge badge-g">7 个 CLI 命令</span>
+    <span class="badge badge-y">PKLot 12,416 张</span>
+    <span class="badge badge-b">Python 3.10+</span>
+  </div>
+  <p style="margin-top:36px;color:#475569;font-size:.82rem">2026 年 6 月 · v2.0.0</p>
+</div>
+`);
+
+// ═══════════════════════════════════════════
+// Slide 1 — 项目背景
+// ═══════════════════════════════════════════
+S(`
+<div class="slide-content">
+  <h2>🤔 为什么要做 ODPlatform？</h2>
+
+  <div class="story-box" style="margin-bottom:18px">
+    <h4>🎯 真实场景：停车场占位检测</h4>
+    <p>在一个停车场里，摄像头俯拍车位。我们需要<strong>自动识别每个车位是"空"还是"已占用"</strong>——这就是 PKLot 数据集做的事情。<br>
+    12,416 张图片，两个类别（<code>space-empty</code> / <code>space-occupied</code>），听起来不复杂。</p>
+  </div>
+
+  <div class="compare" style="margin-bottom:16px">
+    <div class="bad">
+      <h4>❌ 直接用 Ultralytics 的问题</h4>
+      <p>• 命令行参数又多又杂，每次都要查文档<br>
+      • 训练完 best.pt 被下次训练覆盖<br>
+      • 不知道数据质量怎么样，训半天才报错<br>
+      • 配置散落各处：YAML / 命令行 / 环境变量<br>
+      • 推理结果只是框，无法直接统计车位占用</p>
+    </div>
+    <div class="good">
+      <h4>✅ ODPlatform 的解法</h4>
+      <p>• 7 个命令覆盖全流程，命名一目了然<br>
+      • 每次训练自动归档，永不覆盖<br>
+      • 训前自动 7 项数据检查，不合格直接拦<br>
+      • 一个 YAML 管所有参数，命令行只覆盖关键项<br>
+      • 内置车位追踪引擎，输出"占用/空闲"统计</p>
+    </div>
+  </div>
+
+  <blockquote>
+    我们的目标不是重写 Ultralytics，而是在它之上搭一层<strong>实用的工程化外壳</strong>——让目标检测从"能跑"变成"好用"。
+  </blockquote>
+</div>
+`);
+
+// ═══════════════════════════════════════════
+// Slide 2 — 架构总览
+// ═══════════════════════════════════════════
+S(`
+<div class="slide-content wide">
+  <h2>🏗️ 一张图看懂整个平台</h2>
+
+  <div class="arch-block">
+    <div class="arch-label">▸ 命令行层（用户直接敲的命令）</div>
+    <div class="arch-row">
+      <span class="arch-tag cli">odp-init</span>
+      <span class="arch-tag cli">odp-reset</span>
+      <span class="arch-tag cli">odp-transform</span>
+      <span class="arch-tag cli">odp-validate</span>
+      <span class="arch-tag cli">odp-train</span>
+      <span class="arch-tag cli">odp-eval</span>
+      <span class="arch-tag cli">odp-infer</span>
+    </div>
+    <div style="text-align:center;color:#64748b;margin:10px 0;font-size:.85rem">↓ 每个命令背后是一个 Service 做编排</div>
+    <div class="arch-label">▸ 服务编排层（统筹调度，不抛异常）</div>
+    <div class="arch-row">
+      <span class="arch-tag svc">TrainService</span>
+      <span class="arch-tag svc">ValService</span>
+      <span class="arch-tag svc">InferService</span>
+      <span class="arch-tag svc">DatasetPipeline</span>
+      <span class="arch-tag svc">数据质检</span>
+    </div>
+    <div style="text-align:center;color:#64748b;margin:10px 0;font-size:.85rem">↓ 具体干活的是引擎层</div>
+    <div class="arch-label">▸ 引擎层（配置 / 帧源 / 美化 / YOLO）</div>
+    <div class="arch-row">
+      <span class="arch-tag eng">runtime_config</span>
+      <span class="arch-tag eng">frame_source</span>
+      <span class="arch-tag eng">visualization</span>
+      <span class="arch-tag eng">ultralytics</span>
+    </div>
+  </div>
+
+  <div style="text-align:center;font-size:.9rem;color:#64748b">
+    最底层是 <span class="arch-tag cmn" style="font-size:.75rem">common</span> — 路径、日志、常量，所有模块共享
+  </div>
+
+  <div class="grid grid-3" style="margin-top:16px">
+    <div class="card"><h4>📦 10 个模块</h4><p>各司其职，低耦合</p></div>
+    <div class="card"><h4>🔧 7 个命令</h4><p>覆盖从数据到部署</p></div>
+    <div class="card"><h4>🅿️ 1 个落地场景</h4><p>停车位检测端到端</p></div>
+  </div>
+</div>
+`);
+
+// ═══════════════════════════════════════════
+// Slide 3 — common
+// ═══════════════════════════════════════════
+S(`
+<div class="slide-content">
+  <span class="module-tag">模块 01</span><span class="path-tag">odp_platform/common/</span>
+  <h2>🧱 common — 地基打得牢，上面才盖得高</h2>
+
+  <div class="cols">
+    <div>
+      <p style="margin-bottom:14px">这个模块是整个平台最底层的东西，所有其他模块都依赖它。这里不写业务逻辑，只解决一个问题：<strong>让每个模块不用自己重复造轮子。</strong></p>
+
+      <div class="highlight-card" style="margin-bottom:12px">
+        <h4>💡 亮点：标记文件定位项目根目录</h4>
+        <p>普通项目写死路径 <code>../../data/</code>，换个目录就崩。我们放一个 <code>.odp-workspace</code> 空文件在项目根目录，代码<strong>自动向上查找</strong>这个标记来确定根目录在哪——不管从哪里启动，路径都对。</p>
+      </div>
+
+      <div class="highlight-card">
+        <h4>💡 亮点：CJK 宽度感知的表格</h4>
+        <p>普通 <code>print</code> 遇到中文就对不齐。我们写了一个<strong>显示宽度计算器</strong>：中文字符宽度=2，英文=1。终端表格从此完美对齐。</p>
+      </div>
+    </div>
+    <div>
+      <h3>主要成员</h3>
+      <table>
+        <tr><th>文件</th><th>一句话</th></tr>
+        <tr><td><code>paths.py</code></td><td>项目所有目录的唯一来源</td></tr>
+        <tr><td><code>constants.py</code></td><td>全局常量（格式/任务/阈值）</td></tr>
+        <tr><td><code>logging_utils.py</code></td><td>彩色日志 + 文件日志，一次配置</td></tr>
+        <tr><td><code>model_path.py</code></td><td>自动找模型文件（本地→下载回退）</td></tr>
+        <tr><td><code>result.py</code></td><td>训练指标统一数据结构</td></tr>
+        <tr><td><code>system_utils.py</code></td><td>一键采集环境信息（CPU/GPU/依赖）</td></tr>
+        <tr><td><code>string_utils.py</code></td><td>中文友好的字符串/表格工具</td></tr>
+        <tr><td><code>performance_utils.py</code></td><td>@time_it 看每个函数跑多久</td></tr>
+      </table>
+    </div>
+  </div>
+</div>
+`);
+
+// ═══════════════════════════════════════════
+// Slide 4 — cli
+// ═══════════════════════════════════════════
+S(`
+<div class="slide-content">
+  <span class="module-tag">模块 02</span><span class="path-tag">odp_platform/cli/</span>
+  <h2>🖥️ cli — 7 个命令，从数据到部署</h2>
+
+  <p style="margin-bottom:18px">CLI 模块只做一件事：<strong>解析命令行参数，然后交给对应的 Service 去干活</strong>。每个命令对应一个独立文件，自己负责自己的参数定义。</p>
+
+  <div class="grid grid-2">
+    <div class="card">
+      <h4>🏁 odp-init</h4>
+      <p>一键创建项目需要的所有目录。<br>无需参数，跑就完事了。</p>
+    </div>
+    <div class="card">
+      <h4>🔄 odp-reset</h4>
+      <p>安全清理生成产物。<br>双重确认 + 白名单保护，绝不误删代码和数据。</p>
+    </div>
+    <div class="card">
+      <h4>🔀 odp-transform</h4>
+      <p>任意标注格式 → YOLO 格式 + 自动切分。<br>Pascal VOC/COCO/YOLO 通吃。</p>
+    </div>
+    <div class="card">
+      <h4>✅ odp-validate</h4>
+      <p>训练前 7 项数据检查。<br>发现标签缺失/格式错误/类别不合理。</p>
+    </div>
+    <div class="card">
+      <h4>🚂 odp-train</h4>
+      <p>一键训练。YAML 管配置，命令行只覆盖你想改的参数。<br>自动归档检查点。</p>
+    </div>
+    <div class="card">
+      <h4>📊 odp-eval</h4>
+      <p>计算 mAP/Precision/Recall。<br>自动生成美化版验证批次图。</p>
+    </div>
+    <div class="card">
+      <h4>🎥 odp-infer</h4>
+      <p>摄像头/视频/图片推理。<br>内置车位检测，支持固定和移动摄像头。</p>
+    </div>
+  </div>
+
+  <blockquote style="margin-top:16px">
+    设计原则：CLI 只负责"接客"，业务逻辑全在 Service 层。这样以后要做 Web 界面或 API，直接调 Service 就行。
+  </blockquote>
+</div>
+`);
+
+// ═══════════════════════════════════════════
+// Slide 5 — data_pipeline
+// ═══════════════════════════════════════════
+S(`
+<div class="slide-content">
+  <span class="module-tag">模块 03</span><span class="path-tag">odp_platform/data_pipeline/</span>
+  <h2>🔀 data_pipeline — 不管什么标注格式，一键转 YOLO</h2>
+
+  <div class="cols">
+    <div>
+      <p>拿到一个数据集，标注可能是 Pascal VOC 的 XML、COCO 的 JSON、或者已经是 YOLO 的 txt。<br>
+      这个模块负责：<strong>统一转成 YOLO 格式 → 按比例切 train/val/test → 生成训练可用的 dataset.yaml</strong>。</p>
+
+      <div class="highlight-card" style="margin-top:14px">
+        <h4>💡 亮点：加新格式只需新建一个文件</h4>
+        <p>传统做法：写转换逻辑 → 改注册表 → 改配置文件……至少动 3 个地方。<br>
+        我们的做法：在 <code>core/</code> 下新建一个 <code>.py</code>，写一个函数，加一行 <code>@register("格式名")</code>。<br>
+        <strong>自动发现，自动注册，零配置。</strong>这和 pytest 的插件机制是一样的思路。</p>
+      </div>
+
+      <div class="highlight-card">
+        <h4>💡 亮点：转换失败不污染原始数据</h4>
+        <p>转换过程全部在<strong>临时目录</strong>里进行。全部成功后才复制到正式输出目录。中途出错？临时目录自动清理，原始数据毫发无损。</p>
+      </div>
+    </div>
+    <div>
+      <h3>支持的格式</h3>
+      <table>
+        <tr><th>格式</th><th>输入</th><th>特点</th></tr>
+        <tr><td>Pascal VOC</td><td>XML</td><td>自动发现类别、容错单文件失败</td></tr>
+        <tr><td>COCO</td><td>JSON</td><td>委托 ultralytics 转换，支持分割</td></tr>
+        <tr><td>YOLO</td><td>TXT</td><td>硬链接透传，零拷贝</td></tr>
+      </table>
+      <h3>切分策略</h3>
+      <table>
+        <tr><th>策略</th><th>适用场景</th></tr>
+        <tr><td>random</td><td>类别均衡的数据集</td></tr>
+        <tr><td>stratified</td><td>类别不均衡——保证每个切分里各类比例一致</td></tr>
+      </table>
+      <blockquote>
+        PKLot 有 12,416 张图，用 stratified 切分，保证 train/val/test 中"空车位"和"已占用"的比例一致。
+      </blockquote>
+    </div>
+  </div>
+</div>
+`);
+
+// ═══════════════════════════════════════════
+// Slide 6 — data_validation
+// ═══════════════════════════════════════════
+S(`
+<div class="slide-content">
+  <span class="module-tag">模块 04</span><span class="path-tag">odp_platform/data_validation/</span>
+  <h2>✅ data_validation — 训之前先查数据，别白费 GPU</h2>
+
+  <div class="cols">
+    <div>
+      <p>这个模块的核心理念很简单：<strong>GPU 时间很贵，别让坏数据浪费算力。</strong><br>
+      每次训练前自动跑 7 项检查，发现问题直接拦下来，告诉你哪里不对。</p>
+
+      <div class="story-box" style="margin-top:12px">
+        <h4>🅿️ 实际案例：如果 PKLot 数据有问题</h4>
+        <p>比如 50% 的图片没有对应的标签文件——这肯定不是故意的，可能是转换过程出了错。不检查就训练，模型学不到东西，白白浪费几个小时 GPU。</p>
+        <p style="margin-top:6px">质检会在训练前<strong>直接报 ERROR</strong>，退出码=2，训练根本不启动。</p>
+      </div>
+    </div>
+    <div>
+      <h3>7 项检查</h3>
+      <table>
+        <tr><th>检查</th><th>干什么</th><th>何时报错</th></tr>
+        <tr><td>① YAML 结构</td><td>配置文件写对了吗？</td><td>字段缺失/格式错</td></tr>
+        <tr><td>② 图片-标签配对</td><td>每张图都有标签吗？</td><td>超过 50% 缺失</td></tr>
+        <tr><td>③ 无标注图像</td><td>细分：缺文件/读失败/空标注</td><td>同②阈值</td></tr>
+        <tr><td>④ 标签格式</td><td>每行标签格式正确吗？</td><td>class_id 越界/坐标非法</td></tr>
+        <tr><td>⑤ 退化边界框</td><td>有没有宽高=0 的框？</td><td>发现即报错</td></tr>
+        <tr><td>⑥ 跨切分重复</td><td>同一张图出现在多个切分？</td><td>发现即报错</td></tr>
+        <tr><td>⑦ 标签合理性</td><td>某个类别从未出现在训练集？</td><td>训集无此类别→报错</td></tr>
+      </table>
+
+      <div class="highlight-card" style="margin-top:12px">
+        <h4>💡 亮点：加新检查项 = 新建一个 .py 文件</h4>
+        <p>和 data_pipeline 一样用了<strong>装饰器插件机制</strong>——想加一个"检查图片是否全黑"？写一个函数，加 <code>@register_check(name="black_images", order=15)</code>，完事。自动被发现和调度。</p>
+      </div>
+    </div>
+  </div>
+</div>
+`);
+
+// ═══════════════════════════════════════════
+// Slide 7 — runtime_config
+// ═══════════════════════════════════════════
+S(`
+<div class="slide-content">
+  <span class="module-tag">模块 05</span><span class="path-tag">odp_platform/runtime_config/</span>
+  <h2>⚙️ runtime_config — 几百个训练参数，一个 YAML 管好</h2>
+
+  <div class="cols">
+    <div>
+      <p>Ultralytics 有 60+ 训练参数。如果每次都敲命令行——<br><code>--lr0 0.01 --lrf 0.01 --momentum 0.937 --weight_decay 0.0005 ...</code><br>不仅麻烦，还容易出错，而且<strong>没法复现上次的实验</strong>。</p>
+
+      <p style="margin-top:12px">我们的做法：<strong>所有参数写进一个 YAML，命令行只覆盖你想改的那几个。</strong></p>
+
+      <div class="highlight-card" style="margin-top:14px">
+        <h4>💡 亮点：每个参数都知道"谁改了我"</h4>
+        <p>一个参数可能被多个来源设置：代码默认值 → YAML 文件 → 环境变量 → 命令行。<br>
+        普通做法是后面覆盖前面，但<strong>你不知道最终值是从哪来的</strong>，出了问题很难排查。</p>
+        <p>我们给每个字段记录了一条<strong>覆盖链</strong>：</p>
+        <pre><code>epochs: <span class="hl-num">100</span>(CLI) ← <span class="hl-num">50</span>(YAML) ← <span class="hl-num">100</span>(DEFAULT)</code></pre>
+        <p>一眼看出：命令行覆盖了 YAML 的设定。出问题时清楚该查哪个来源。</p>
+      </div>
+    </div>
+    <div>
+      <h3>优先级（低→高）</h3>
+      <div class="arch-block" style="padding:16px">
+        <div class="arch-row" style="font-size:.8rem">
+          <span class="arch-tag" style="border:1px solid #475569;color:#94a3b8">DEFAULT</span>
+          <span style="color:#64748b">&lt;</span>
+          <span class="arch-tag cli">YAML</span>
+          <span style="color:#64748b">&lt;</span>
+          <span class="arch-tag svc">ENV</span>
+          <span style="color:#64748b">&lt;</span>
+          <span class="arch-tag eng">CLI</span>
+        </div>
+      </div>
+
+      <h3>三种配置模型</h3>
+      <table>
+        <tr><th>模型</th><th>字段数</th><th>用途</th></tr>
+        <tr><td>TrainConfig</td><td>+52</td><td>训练超参：优化器/增强/损失权重...</td></tr>
+        <tr><td>ValConfig</td><td>+11</td><td>验证：split/conf/iou/max_det...</td></tr>
+        <tr><td>InferConfig</td><td>+17</td><td>推理：source/conf/stream/show...</td></tr>
+      </table>
+
+      <div class="highlight-card" style="margin-top:12px">
+        <h4>💡 亮点：YAML 模板自动生成</h4>
+        <p>运行 <code>odp-gen-config train</code>，自动生成一份带中文注释和示例值的 train.yaml。<br>
+        字段说明来自代码里的 Pydantic Field 定义——<strong>代码即文档，永远不会过时</strong>。</p>
+      </div>
+    </div>
+  </div>
+</div>
+`);
+
+// ═══════════════════════════════════════════
+// Slide 8 — training
+// ═══════════════════════════════════════════
+S(`
+<div class="slide-content">
+  <span class="module-tag">模块 06</span><span class="path-tag">odp_platform/training/</span>
+  <h2>🚂 training — 一键训练，自动归档，不丢模型</h2>
+
+  <div class="cols">
+    <div>
+      <h3>训练流程（全自动）</h3>
+      <div class="flow" style="flex-direction:column;align-items:stretch">
+        <div class="flow-step">❶ 加载配置文件 + 命令行覆盖</div>
+        <div style="text-align:center;color:#64748b">↓</div>
+        <div class="flow-step">❷ 自动质检数据集（不合格直接停）</div>
+        <div style="text-align:center;color:#64748b">↓</div>
+        <div class="flow-step">❸ 调用 Ultralytics 开始训练</div>
+        <div style="text-align:center;color:#64748b">↓</div>
+        <div class="flow-step">❹ 训练完成 → 提取指标 → 写审计 JSON</div>
+        <div style="text-align:center;color:#64748b">↓</div>
+        <div class="flow-step">❺ 复制 best.pt / last.pt 到归档目录</div>
+      </div>
+    </div>
+    <div>
+      <div class="highlight-card" style="margin-bottom:14px">
+        <h4>💡 亮点：检查点自动归档</h4>
+        <p>这是<strong>新手最容易踩的坑</strong>——训练完一个模型，再训一个，前一个的 best.pt 就被覆盖了。</p>
+        <p>我们每次训练完自动把 best.pt 和 last.pt 复制到 <code>checkpoints/</code> 目录，文件名带时间戳，<strong>永不覆盖</strong>。</p>
+        <p style="margin-top:6px;font-size:.85rem;color:#64748b">命名格式：train-20260616-103000-yolo26s-best.pt</p>
+      </div>
+
+      <div class="highlight-card" style="margin-bottom:14px">
+        <h4>💡 亮点：审计 JSON — 实验可复现</h4>
+        <p>每次训练生成 <code>odp_audit.json</code>，记录：完整配置、每个参数的来源、环境信息（GPU型号/CUDA版本/PyTorch版本）、训练耗时、最终指标。</p>
+        <p>一个月后回来看，"上次那个效果好的模型用的什么参数？"——打开 JSON 就知道了。</p>
+      </div>
+
+      <div class="highlight-card">
+        <h4>💡 亮点：永不抛异常</h4>
+        <p>所有错误（配置不对、数据有问题、GPU 爆显存……）全部捕获，打包进 <code>TrainResult</code> 返回。<br>
+        不会训到一半直接崩——<strong>调用方只需检查 result.success</strong>。</p>
+      </div>
+    </div>
+  </div>
+</div>
+`);
+
+// ═══════════════════════════════════════════
+// Slide 9 — evaluation
+// ═══════════════════════════════════════════
+S(`
+<div class="slide-content">
+  <span class="module-tag">模块 07</span><span class="path-tag">odp_platform/evaluation/</span>
+  <h2>📊 evaluation — 模型好不好，数字说了算</h2>
+
+  <div class="cols">
+    <div>
+      <h3>评估输出什么？</h3>
+      <table>
+        <tr><th>指标</th><th>说明</th></tr>
+        <tr><td>mAP@0.5</td><td>IoU≥0.5 时的平均精度</td></tr>
+        <tr><td>mAP@0.5:0.95</td><td>IoU 从 0.5 到 0.95 的平均精度（更严格）</td></tr>
+        <tr><td>Precision</td><td>检测出来的目标中，有多少是对的</td></tr>
+        <tr><td>Recall</td><td>真实目标中，有多少被检出来了</td></tr>
+        <tr><td>F1 Score</td><td>P 和 R 的调和平均</td></tr>
+        <tr><td>逐类别 AP</td><td>每个类单独看（如"空车位"的 AP）</td></tr>
+      </table>
+
+      <div class="highlight-card" style="margin-top:14px">
+        <h4>💡 亮点：美化版验证批次图</h4>
+        <p>Ultralytics 原生的 val_batch 图用的是基础 OpenCV 绘制——方框+小字，中文乱码。<br>
+        评估完成后，<strong>自动用我们的 BeautifyVisualizer 重新生成</strong>——圆角框、中文标签、图例面板，一目了然。</p>
+      </div>
+    </div>
+    <div>
+      <div class="story-box">
+        <h4>🅿️ PKLot 评估示例</h4>
+        <p>训练完一个 YOLO26s 模型，在 PKLot 测试集上评估：</p>
+        <table style="margin-top:8px">
+          <tr><td>mAP@0.5</td><td style="color:#4ade80">0.987</td></tr>
+          <tr><td>mAP@0.5:0.95</td><td style="color:#4ade80">0.923</td></tr>
+          <tr><td>Precision</td><td>0.976</td></tr>
+          <tr><td>Recall</td><td>0.981</td></tr>
+        </table>
+        <p style="margin-top:8px;font-size:.85rem"><code>space-empty</code> 和 <code>space-occupied</code> 两个类别分别有独立的 AP 数值。如果某类特别低，说明需要增加该类训练数据。</p>
+      </div>
+      <p style="margin-top:14px;font-size:.9rem;color:#94a3b8">评估服务和训练服务架构基本一致——同样的"永不抛异常"原则、同样的 Result 模式。精简易维护。</p>
+    </div>
+  </div>
+</div>
+`);
+
+// ═══════════════════════════════════════════
+// Slide 10 — inference (核心)
+// ═══════════════════════════════════════════
+S(`
+<div class="slide-content wide">
+  <span class="module-tag">模块 08</span><span class="path-tag">odp_platform/inference/</span>
+  <h2>🎥 inference — 推理 + 停车位检测，核心战场</h2>
+
+  <p style="margin-bottom:14px">这是整个平台<strong>最复杂也最出彩</strong>的模块。它不仅跑 YOLO 推理，还内置了<strong>车位占用追踪引擎</strong>，支持固定摄像头和移动摄像头两种模式。</p>
+
+  <div class="cols">
+    <div>
+      <h3>四线程流水线</h3>
+      <div class="arch-block" style="padding:16px">
+        <div class="arch-row" style="font-size:.78rem">
+          <span class="arch-tag eng">采集线程<br><small>读帧</small></span>
+          <span style="color:#38bdf8">→</span>
+          <span class="arch-tag eng">主线程<br><small>YOLO推理</small></span>
+          <span style="color:#38bdf8">→</span>
+          <span class="arch-tag eng">渲染线程<br><small>美化+HUD</small></span>
+          <span style="color:#38bdf8">→</span>
+          <span class="arch-tag eng">显示线程<br><small>imshow</small></span>
+        </div>
+      </div>
+      <p style="font-size:.85rem;color:#94a3b8">摄像头用"最新帧优先"队列（低延迟），视频文件用"不丢帧"队列（完整处理）。</p>
+    </div>
+    <div>
+      <h3>三个扩展接缝</h3>
+      <p style="font-size:.85rem;color:#94a3b8">不改核心代码就能定制行为：</p>
+      <div class="feat-list">
+        <li><strong>OutputSink</strong> — 输出到本地文件 / 远程服务器 / WebSocket</li>
+        <li><strong>InferHooks</strong> — 每帧回调 / 进度回调 / 完成回调（做 Web 界面必备）</li>
+        <li><strong>CancelToken</strong> — 外部发信号停止推理（GUI 点"停止"按钮）</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3 style="margin-top:18px">🅿️ 停车位追踪（核心特色功能）</h3>
+  <div class="cols">
+    <div class="highlight-card">
+      <h4>📷 固定摄像头模式</h4>
+      <p>预先画好每个车位的 ROI 多边形区域。推理时检查检测框的<strong>中心点是否在车位范围内</strong>，自动判断每个车位是"空"还是"已占用"。</p>
+      <p style="margin-top:6px;font-size:.85rem;color:#94a3b8">未匹配的车位保持上一帧状态——防止偶尔漏检导致"已占用→未知→已占用"闪烁。</p>
+      <p style="margin-top:4px;font-size:.85rem;color:#94a3b8">支持从首帧检测结果<strong>自动发现车位</strong>，不用手动画 ROI。</p>
+    </div>
+    <div class="highlight-card">
+      <h4>🚁 移动摄像头模式</h4>
+      <p>摄像头在动（无人机/车载），没有固定 ROI。每帧从检测结果中<strong>动态提取车位位置</strong>，通过帧间 IoU 匹配追踪同一个车位。</p>
+      <p style="margin-top:6px;font-size:.85rem;color:#94a3b8">关键设计：因摄像头移动导致的车位"出现/消失"<strong>不计入状态变化</strong>——只有真正从"空→占用"才算。</p>
+      <p style="margin-top:4px;font-size:.85rem;color:#94a3b8">EMA 平滑（α=0.7）减少检测框抖动；连续 N 帧消失才从统计中移除。</p>
+    </div>
+  </div>
+</div>
+`);
+
+// ═══════════════════════════════════════════
+// Slide 11 — frame_source
+// ═══════════════════════════════════════════
+S(`
+<div class="slide-content">
+  <span class="module-tag">模块 09</span><span class="path-tag">odp_platform/frame_source/ <span class="badge badge-y">自包含</span></span>
+  <h2>📷 frame_source — 摄像头/视频/图片，一个接口全搞定</h2>
+
+  <div class="cols">
+    <div>
+      <p>不同输入源（USB 摄像头、视频文件、图片文件夹、RTSP 流）打开方式各不相同，但<strong>对使用者来说，它们都只是"一帧一帧出画面"</strong>。</p>
+
+      <div class="highlight-card" style="margin-top:12px">
+        <h4>💡 亮点：自动识别输入类型</h4>
+        <p>传入字符串 <code>"0"</code> → 自动识别为摄像头索引<br>
+        传入 <code>"video.mp4"</code> → 自动识别为视频文件<br>
+        传入 <code>"images/"</code> → 自动识别为图片文件夹</p>
+        <p>使用者不需要知道内部实现——<strong>一个工厂函数搞定</strong>。</p>
+      </div>
+    </div>
+    <div>
+      <div class="highlight-card" style="margin-bottom:12px">
+        <h4>💡 亮点：踩坑经验固化在代码里</h4>
+        <p>Windows 上 MSMF 摄像头后端有各种坑：设置参数顺序不对会导致帧率暴跌 30%、必须先读一帧才能获取真实分辨率……</p>
+        <p>这些"撞墙经验"<strong>全部写在源码注释和参数顺序里</strong>，换个人来不会重蹈覆辙。</p>
+      </div>
+
+      <div class="highlight-card" style="margin-bottom:12px">
+        <h4>💡 亮点：多线程采集包装器</h4>
+        <p>普通 <code>cv2.VideoCapture.read()</code> 是阻塞的——如果消费者处理慢了，采集线程就干等着。我们做了一个 <code>ThreadedSource</code> 包装器：后台线程专门采集，主线程只负责消费。摄像头模式自动丢弃旧帧（保证实时性），视频模式保留所有帧。</p>
+      </div>
+
+      <div class="highlight-card">
+        <h4>💡 亮点：可独立复用</h4>
+        <p>这个模块<strong>不依赖 ODPlatform 的任何其他模块</strong>。你在任何 Python 项目中复制这个目录，就能直接用。只依赖 opencv + numpy + pydantic。</p>
+      </div>
+    </div>
+  </div>
+</div>
+`);
+
+// ═══════════════════════════════════════════
+// Slide 12 — visualization
+// ═══════════════════════════════════════════
+S(`
+<div class="slide-content">
+  <span class="module-tag">模块 10</span><span class="path-tag">odp_platform/visualization/</span>
+  <h2>🎨 visualization — 让检测结果好看、中文无乱码</h2>
+
+  <div class="cols">
+    <div>
+      <div class="compare" style="margin-bottom:12px">
+        <div class="bad">
+          <h4>❌ Ultralytics 原生绘制</h4>
+          <p>• 方角矩形框<br>
+          • 小字号英文标签<br>
+          • 中文全部乱码 □□□<br>
+          • 密集场景下标签互相遮挡<br>
+          • 没有图例，不知道什么颜色是什么类</p>
+        </div>
+        <div class="good">
+          <h4>✅ 我们的美化引擎</h4>
+          <p>• 圆角矩形框 + 自适应圆角<br>
+          • 中文标签完美显示（Pillow TrueType）<br>
+          • 碰撞检测——标签太多时自动隐藏次要的<br>
+          • 图例面板——颜色+名称+计数一目了然<br>
+          • 自适应缩放——720p/1080p 自动调字号</p>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="highlight-card" style="margin-bottom:12px">
+        <h4>💡 亮点：模型无关设计</h4>
+        <p>不管底层是 YOLOv8/v11/RT-DETR，统一转成 <code>Detection</code> 对象就可以画。<br>
+        换模型不影响可视化代码——<strong>只需写一个新的 <code>from_xxx()</code> 转换函数</strong>。</p>
+      </div>
+
+      <div class="highlight-card" style="margin-bottom:12px">
+        <h4>💡 亮点：不转换颜色通道</h4>
+        <p>OpenCV 用 BGR，Pillow 用 RGB，一般做法要来回转换——性能开销大。<br>
+        我们直接<strong>共享 NDArray 内存</strong>，不做 BGR↔RGB 转换，渲染速度大幅提升。</p>
+      </div>
+
+      <div class="highlight-card">
+        <h4>💡 亮点：100+ 内置中英文映射</h4>
+        <p>常见的 COCO 80 类、PKLot 车位类、植物病害类都有预设中文名。<br>
+        比如 PKLot 里 <code>space-empty → 空车位</code>，<code>space-occupied → 已占用</code>，不用每次手动翻译。</p>
+      </div>
+    </div>
+  </div>
+</div>
+`);
+
+// ═══════════════════════════════════════════
+// Slide 13 — 亮点汇总
+// ═══════════════════════════════════════════
+S(`
+<div class="slide-content wide">
+  <h2>✨ 各模块亮点一览</h2>
+  <table>
+    <tr><th style="width:12%">模块</th><th style="width:30%">一般做法 / 常见痛点</th><th style="width:30%">ODPlatform 的做法</th><th style="width:28%">为什么更好</th></tr>
+    <tr>
+      <td><span class="badge badge-b">common</span></td>
+      <td>路径写死在代码里；日志配置散落各处</td>
+      <td>标记文件定位项目根；一处配置全局日志</td>
+      <td>换目录不崩；日志格式统一</td>
+    </tr>
+    <tr>
+      <td><span class="badge badge-b">cli</span></td>
+      <td>一个脚本塞所有逻辑，参数混乱</td>
+      <td>每个命令独立文件，只做参数解析</td>
+      <td>清晰、好维护、Web 复用 Service 即可</td>
+    </tr>
+    <tr>
+      <td><span class="badge badge-g">data_pipeline</span></td>
+      <td>每种格式单独写脚本；切分逻辑混在转换里</td>
+      <td>装饰器插件 + 临时目录隔离 + 策略可切换</td>
+      <td>加格式不改其他代码；中间产物不污染源数据</td>
+    </tr>
+    <tr>
+      <td><span class="badge badge-g">data_validation</span></td>
+      <td>训练到一半才发现数据有问题</td>
+      <td>训前自动 7 项检查；单检查失败不中断全局</td>
+      <td>省 GPU 时间；加新检查 = 新建一个文件</td>
+    </tr>
+    <tr>
+      <td><span class="badge badge-y">runtime_config</span></td>
+      <td>不知道最终参数值从哪来的</td>
+      <td>每个字段记录完整覆盖链（DEFAULT→YAML→ENV→CLI）</td>
+      <td>问题可追溯；配置模板自动生成</td>
+    </tr>
+    <tr>
+      <td><span class="badge badge-y">training</span></td>
+      <td>新训练覆盖旧模型；不知道上次用了什么参数</td>
+      <td>自动归档检查点 + 审计 JSON</td>
+      <td>永不丢模型；实验可复现</td>
+    </tr>
+    <tr>
+      <td><span class="badge badge-r">inference</span></td>
+      <td>只能跑推理，车位统计要自己写</td>
+      <td>内置车位追踪（固定+移动双模式）；3 个扩展接缝</td>
+      <td>开箱即用；GUI/Web 集成方便</td>
+    </tr>
+    <tr>
+      <td><span class="badge badge-b">frame_source</span></td>
+      <td>每个输入源单独写一套代码</td>
+      <td>统一 FrameSource 接口 + 工厂自动识源</td>
+      <td>一套代码覆盖所有输入；可独立复用</td>
+    </tr>
+    <tr>
+      <td><span class="badge badge-g">visualization</span></td>
+      <td>中文乱码、标签遮挡、方框难看</td>
+      <td>Pillow 中文渲染 + 碰撞检测 + 圆角框 + 图例</td>
+      <td>好看、中文无乱码、密集场景也清晰</td>
+    </tr>
+  </table>
+</div>
+`);
+
+// ═══════════════════════════════════════════
+// Slide 14 — 端到端链路
+// ═══════════════════════════════════════════
+S(`
+<div class="slide-content wide">
+  <h2>🅿️ 完整链路：从原始图片到停车位统计</h2>
+
+  <p style="text-align:center;margin-bottom:20px;color:#94a3b8">以 PKLot 停车位检测为例，走一遍完整流程</p>
+
+  <div class="arch-block">
+    <div class="flow" style="margin-bottom:10px">
+      <div class="flow-step" style="min-width:140px"><strong>原始数据</strong><br><small>PKLot 图片+标注<br>12,416 张</small></div>
+      <span class="flow-arrow">→</span>
+      <div class="flow-step" style="min-width:140px"><strong>odp-transform</strong><br><small>格式转换+切分<br>→ train/val/test</small></div>
+      <span class="flow-arrow">→</span>
+      <div class="flow-step" style="min-width:140px"><strong>odp-validate</strong><br><small>7 项质检<br>→ 通过✅</small></div>
+    </div>
+    <div class="flow" style="margin-bottom:10px">
+      <div class="flow-step" style="min-width:140px"><strong>odp-train</strong><br><small>YOLO26s 训练<br>→ best.pt</small></div>
+      <span class="flow-arrow">→</span>
+      <div class="flow-step" style="min-width:140px"><strong>odp-eval</strong><br><small>mAP 评估<br>→ 0.987</small></div>
+      <span class="flow-arrow">→</span>
+      <div class="flow-step" style="min-width:180px;background:#1a2d1a;border-color:#2a4a20"><strong>odp-infer</strong><br><small>摄像头实时推理<br>→ 车位占用统计</small></div>
+    </div>
+  </div>
+
+  <div class="grid grid-2" style="margin-top:16px">
+    <div class="story-box">
+      <h4>📊 最终效果</h4>
+      <p>摄像头对着停车场 → 画面实时显示：</p>
+      <ul class="feat-list">
+        <li>每个车位：绿色=空、红色=已占用</li>
+        <li>左上角 HUD：<strong>occupied 35, free 12</strong></li>
+        <li>图例面板：类别名称 + 中文标注 + 实时计数</li>
+        <li>车位占用变化自动统计（固定摄像头模式）</li>
+      </ul>
+    </div>
+    <div class="story-box">
+      <h4>🔧 关键配置（infer_pipeline.yaml）</h4>
+      <pre><code><span class="hl-cmt"># 车位检测配置</span>
+<span class="hl-kw">parking</span>:
+  enabled: <span class="hl-kw">true</span>
+  camera_motion: fixed
+  occupied_classes: [space-occupied]
+  empty_classes: [space-empty]
+  auto_discover_from: [space-empty, space-occupied]
+
+<span class="hl-cmt"># 中文标签映射</span>
+<span class="hl-kw">label_mapping</span>:
+  space-empty:    空车位
+  space-occupied: 已占用
+
+<span class="hl-cmt"># 颜色：空=绿, 占用=红</span>
+<span class="hl-kw">color_mapping</span>:
+  space-empty:    [0, 255, 0]
+  space-occupied: [0, 0, 255]</code></pre>
+    </div>
+  </div>
+</div>
+`);
+
+// ═══════════════════════════════════════════
+// Render Engine
+// ═══════════════════════════════════════════
+let current = 0;
+const total = slides.length;
+const app = document.getElementById('app');
+
+function renderAll() {
+  app.innerHTML = slides.map((s, i) =>
+    `<div class="slide${i === current ? ' active' : i < current ? ' prev' : ''}" data-index="${i}">${s.html}</div>`
+  ).join('');
+}
+renderAll();
+
+function updateUI() {
+  document.querySelectorAll('.slide').forEach((el, i) => {
+    el.className = 'slide' + (i === current ? ' active' : i < current ? ' prev' : '');
+  });
+  document.getElementById('page-num').textContent = `${current + 1} / ${total}`;
+  document.getElementById('progress').style.width = `${((current + 1) / total) * 100}%`;
+}
+
+function goTo(n) {
+  current = Math.max(0, Math.min(n, total - 1));
+  updateUI();
+  const active = document.querySelector('.slide.active');
+  if (active) active.scrollTo(0, 0);
+  document.getElementById('toc-overlay').classList.remove('show');
+}
+
+function nextSlide() { goTo(current + 1); }
+function prevSlide() { goTo(current - 1); }
+
+function toggleTOC() {
+  document.getElementById('toc-overlay').classList.toggle('show');
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') {
+    e.preventDefault(); nextSlide();
+  } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+    e.preventDefault(); prevSlide();
+  } else if (e.key === 'Home') { e.preventDefault(); goTo(0); }
+  else if (e.key === 'End') { e.preventDefault(); goTo(total - 1); }
+  else if (e.key === 'Escape') { document.getElementById('toc-overlay').classList.remove('show'); }
+});
+
+let touchX = 0;
+document.addEventListener('touchstart', e => { touchX = e.changedTouches[0].screenX; });
+document.addEventListener('touchend', e => {
+  const dx = e.changedTouches[0].screenX - touchX;
+  if (Math.abs(dx) > 50) { dx < 0 ? nextSlide() : prevSlide(); }
+});
+
+let wheelTO;
+document.addEventListener('wheel', e => {
+  if (document.getElementById('toc-overlay').classList.contains('show')) return;
+  if (wheelTO) return;
+  wheelTO = setTimeout(() => { wheelTO = null; }, 700);
+  e.deltaY > 0 ? nextSlide() : prevSlide();
+}, {passive: true});
+
+updateUI();
+</script>
+</body>
+</html>
