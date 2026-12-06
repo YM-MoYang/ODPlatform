@@ -10,7 +10,7 @@ apps/
 ├── desktop/        # PySide6 桌面客户端
 ├── web-frontend/   # 原生 HTML/CSS/JavaScript 前端
 └── web-backend/    # FastAPI 图片推理服务
-configs/             # 运行与数据集配置
+platform/configs/    # 运行与数据集配置
 docs/                # 架构和模块文档
 models/              # 模型权重说明
 scripts/             # 项目维护脚本
